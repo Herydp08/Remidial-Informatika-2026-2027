@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kuis PR &amp; Remedial Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; color: #fff;
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: radial-gradient(circle at 15% 10%, #6d28d9 0, transparent 45%),
+                  radial-gradient(circle at 90% 90%, #be185d 0, transparent 40%), #1e0a3c;
+      background-attachment: fixed;
+    }
+    h1, h2, .judul { font-family: 'Baloo 2', 'Nunito', sans-serif; }
+    .kartu { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); border-radius: 1.5rem; backdrop-filter: blur(10px); }
+    .isian { width: 100%; padding: .85rem 1rem; border-radius: .9rem; border: 3px solid transparent; background: #fff; color: #1e0a3c; font-weight: 700; font-size: 1rem; }
+    .isian:disabled { background: #cbc3da; color: #5b5170; cursor: not-allowed; }
+    .tombol { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .85rem 1.25rem; border: 0; border-radius: .9rem; font-weight: 800; cursor: pointer; transition: transform .12s, filter .12s; }
+    .tombol:hover:not(:disabled) { filter: brightness(1.08); }
+    .tombol:active:not(:disabled) { transform: translateY(3px); }
+    .tombol:disabled { opacity: .45; cursor: not-allowed; }
+    .utama { background: #22c55e; color: #052e16; box-shadow: 0 5px 0 #15803d; }
+    .kedua { background: rgba(255,255,255,.16); color: #fff; }
+    :focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+    .opsi { display: flex; align-items: center; gap: .85rem; width: 100%; min-height: 4.5rem; padding: 1rem; border: 4px solid transparent; border-radius: 1.1rem; text-align: left; font-weight: 800; font-size: 1.05rem; color: #fff; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.3); transition: transform .12s, opacity .12s; overflow-wrap: anywhere; }
+    .opsi:active { transform: translateY(3px); }
+    .opsi-A { background: #dc2626; } .opsi-B { background: #2563eb; }
+    .opsi-C { background: #a16207; } .opsi-D { background: #15803d; }
+    .opsi.dipilih { border-color: #fff; transform: scale(1.02); }
+    .ada-pilihan .opsi:not(.dipilih) { opacity: .55; }
+    .nomor { width: 2.6rem; height: 2.6rem; border-radius: .7rem; border: 3px solid transparent; background: rgba(255,255,255,.14); color: #fff; font-weight: 800; cursor: pointer; }
+    .nomor.terjawab { background: #22c55e; color: #052e16; }
+    .nomor.aktif { border-color: #fde047; }
+    .putar { width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 6px solid rgba(255,255,255,.2); border-top-color: #fde047; animation: putar .8s linear infinite; }
+    @keyframes putar { to { transform: rotate(360deg); } }
+    .muncul { animation: muncul .3s ease both; }
+    @keyframes muncul { from { opacity: 0; transform: translateY(14px); } }
+    .konfeti { position: fixed; top: -12px; width: 10px; height: 16px; pointer-events: none; z-index: 60; animation: jatuh linear forwards; }
+    @keyframes jatuh { to { transform: translateY(110vh) rotate(720deg); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } .konfeti { display: none; } .putar { animation-duration: 1.5s !important; } }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR MEMUAT -->
+  <section id="layarMuat" class="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 p-6 text-center" style="background:rgba(30,10,60,.92)" role="status">
+    <div class="putar"></div>
+    <p id="teksMuat" class="judul text-xl">Memuat data...</p>
+  </section>
+
+  <!-- LAYAR LOGIN -->
+  <main id="layarLogin" class="min-h-screen flex items-center justify-center p-4" hidden>
+    <div class="kartu muncul w-full max-w-md p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <div class="text-5xl" aria-hidden="true">🚀</div>
+        <h1 id="judulKuis" class="text-3xl font-extrabold leading-tight mt-2">Kuis Online</h1>
+        <p id="infoBatas" class="text-sm text-purple-200 mt-2"></p>
+      </div>
+      <div id="bannerBerakhir" class="mb-4 rounded-xl bg-red-600 p-3 text-center font-bold" hidden>Masa pengerjaan PR/Remedial ini telah berakhir.</div>
+      <div id="pesanLogin" class="mb-4 rounded-xl bg-red-600 p-3 text-center font-bold" role="alert" hidden></div>
+      <form id="formLogin" class="space-y-4" novalidate>
+        <label class="block">
+          <span class="block font-bold mb-1">Pilih Kelas</span>
+          <select id="pilihKelas" class="isian">
+            <option value="">Pilih kelas...</option>
+            <option value="VII">VII</option>
+            <option value="VIII">VIII</option>
+            <option value="IX">IX</option>
+          </select>
+        </label>
+        <label class="block">
+          <span class="block font-bold mb-1">Nama Siswa</span>
+          <select id="pilihNama" class="isian" disabled>
+            <option value="">Pilih kelas terlebih dahulu...</option>
+          </select>
+        </label>
+        <div>
+          <label for="nisn" class="block font-bold mb-1">NISN / Password</label>
+          <div class="relative">
+            <input id="nisn" type="password" inputmode="numeric" autocomplete="off" class="isian" style="padding-right:3.5rem" placeholder="Masukkan NISN Anda">
+            <button type="button" id="tombolMata" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-xl" aria-label="Tampilkan NISN">👁️</button>
+          </div>
+        </div>
+        <button id="tombolMulai" type="submit" class="tombol utama w-full text-lg">Mulai Mengerjakan</button>
+        <button id="tombolMuatUlang" type="button" class="tombol kedua w-full" hidden>Muat Ulang Data</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- LAYAR KUIS -->
+  <div id="layarKuis" hidden>
+    <header class="sticky top-0 z-20 border-b border-white/10" style="background:rgba(30,10,60,.95)">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="namaHeader" class="judul font-bold truncate"></p>
+          <p class="text-xs text-purple-200"><span id="kelasHeader"></span> · <span id="lencanaCoba" class="inline-block rounded-full bg-pink-600 px-2 py-0.5 font-bold text-white"></span></p>
+        </div>
+        <div id="pewaktu" class="judul shrink-0 rounded-xl bg-white/15 px-3 py-1 text-2xl font-extrabold tabular-nums" role="timer">00:00</div>
+      </div>
+      <div class="h-2 bg-white/10"><div id="batangProgres" class="h-2 bg-green-400 transition-all" style="width:0"></div></div>
+    </header>
+
+    <main class="max-w-3xl mx-auto p-4 pb-10 space-y-5">
+      <div id="kartuSoal" class="kartu p-5 sm:p-8">
+        <p id="labelSoal" class="text-sm font-bold text-yellow-300 mb-2"></p>
+        <h2 id="teksSoal" class="text-xl sm:text-2xl font-bold whitespace-pre-line break-words"></h2>
+      </div>
+      <div id="daftarOpsi" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      <div class="flex justify-between gap-3">
+        <button id="tombolSebelum" type="button" class="tombol kedua flex-1 sm:flex-none">← Sebelumnya</button>
+        <button id="tombolLanjut" type="button" class="tombol kedua flex-1 sm:flex-none">Selanjutnya →</button>
+      </div>
+      <div class="kartu p-4">
+        <p class="text-sm mb-3">Nomor soal (hijau = sudah dijawab)</p>
+        <div id="gridNomor" class="flex flex-wrap gap-2"></div>
+      </div>
+      <button id="tombolSelesai" type="button" class="tombol utama w-full text-lg">Selesai &amp; Kirim Jawaban</button>
+    </main>
+  </div>
+
+  <!-- LAYAR HASIL -->
+  <main id="layarHasil" class="min-h-screen flex items-center justify-center p-4" hidden>
+    <div class="kartu muncul w-full max-w-md p-6 sm:p-8 text-center">
+      <div id="emojiHasil" class="text-6xl" aria-hidden="true"></div>
+      <h2 class="text-2xl font-bold mt-2">Nilai Anda</h2>
+      <p id="skorAkhir" class="judul font-extrabold text-yellow-300" style="font-size:6rem;line-height:1.1"></p>
+      <span id="lencanaStatus" class="inline-block rounded-full px-5 py-1 font-extrabold"></span>
+      <p id="rincianHasil" class="text-purple-200 mt-3"></p>
+      <p id="pesanHasil" class="mt-4 text-lg font-bold"></p>
+      <button id="tombolCoba" type="button" class="tombol utama w-full mt-6" hidden>Coba Lagi (Kesempatan Terakhir)</button>
+      <button id="tombolKeluar" type="button" class="tombol kedua w-full mt-4">Kembali ke Halaman Awal</button>
+    </div>
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" role="dialog" aria-modal="true" aria-labelledby="judulModal" hidden>
+    <div class="muncul w-full max-w-sm rounded-3xl bg-white p-6 text-center" style="color:#1e0a3c">
+      <h2 id="judulModal" class="text-2xl font-extrabold"></h2>
+      <p id="isiModal" class="mt-2 font-bold"></p>
+      <div class="mt-5 flex gap-3">
+        <button id="modalBatal" type="button" class="tombol flex-1" style="background:#e9e3f5;color:#1e0a3c">Batal</button>
+        <button id="modalYa" type="button" class="tombol utama flex-1">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================== KONFIGURASI (WAJIB DIGANTI) ==================
+    const GAS_WEB_APP_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+    // =================================================================
+
+    const KUNCI_SESI = "kuis_sesi_v1";
+    const HURUF = ["A", "B", "C", "D"];
+    const SIMBOL = { A: "▲", B: "◆", C: "●", D: "■" };
+    const $ = (id) => document.getElementById(id);
+
+    let daftarSiswa = [];
+    let sesi = null;          // data kuis yang sedang berjalan
+    let akunTerakhir = null;  // untuk tombol "Coba Lagi"
+    let idPewaktu = null;
+    let sedangMengirim = false;
+
+    // ---------- Utilitas ----------
+    function tampilkanLayar(id) {
+      ["layarLogin", "layarKuis", "layarHasil"].forEach((l) => { $(l).hidden = l !== id; });
+      window.scrollTo(0, 0);
+    }
+
+    function aturMuat(aktif, teks) {
+      $("teksMuat").textContent = teks || "Memuat...";
+      $("layarMuat").hidden = !aktif;
+    }
+
+    function bukaModal({ judul, isi, teksYa = "OK", teksBatal = null, aksiYa = null }) {
+      $("judulModal").textContent = judul;
+      $("isiModal").textContent = isi;
+      $("modalYa").textContent = teksYa;
+      $("modalBatal").hidden = !teksBatal;
+      $("modalBatal").textContent = teksBatal || "";
+      $("modalBatal").onclick = tutupModal;
+      $("modalYa").onclick = () => { tutupModal(); if (aksiYa) aksiYa(); };
+      $("modal").hidden = false;
+      $("modalYa").focus();
+    }
+
+    function tutupModal() { $("modal").hidden = true; }
+
+    async function panggilApi(action, data = {}) {
+      if (!/^https:\/\//.test(GAS_WEB_APP_URL)) {
+        throw new Error("URL Google Apps Script belum diatur. Isi GAS_WEB_APP_URL di file index.html.");
+      }
+      const pengendali = new AbortController();
+      const batas = setTimeout(() => pengendali.abort(), 45000);
+      let hasil;
+      try {
+        const respon = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action, ...data }),
+          signal: pengendali.signal
+        });
+        hasil = await respon.json();
+      } catch (e) {
+        throw new Error("Gagal terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.");
+      } finally {
+        clearTimeout(batas);
+      }
+      if (!hasil.sukses) {
+        const galat = new Error(hasil.pesan || "Terjadi kesalahan pada server.");
+        galat.dariServer = true;
+        throw galat;
+      }
+      return hasil;
+    }
+
+    function simpanSesi() {
+      try { localStorage.setItem(KUNCI_SESI, JSON.stringify(sesi)); } catch (e) { /* penyimpanan diblokir */ }
+    }
+    function hapusSesi() {
+      try { localStorage.removeItem(KUNCI_SESI); } catch (e) { /* abaikan */ }
+    }
+    function bacaSesi() {
+      try {
+        const s = JSON.parse(localStorage.getItem(KUNCI_SESI));
+        return s && Array.isArray(s.soal) && s.soal.length && s.akun && s.waktuAkhir ? s : null;
+      } catch (e) { return null; }
+    }
+
+    // ---------- Login ----------
+    async function muatDataAwal() {
+      aturMuat(true, "Memuat data...");
+      $("pesanLogin").hidden = true;
+      $("tombolMuatUlang").hidden = true;
+      try {
+        const data = await panggilApi("getInitialData");
+        daftarSiswa = data.siswa || [];
+        $("judulKuis").textContent = data.judul_kuis || "Kuis Online";
+        document.title = data.judul_kuis || document.title;
+        $("bannerBerakhir").hidden = !data.sudah_berakhir;
+        $("infoBatas").textContent = !data.sudah_berakhir && data.batas_waktu_akses
+          ? "Dapat diakses sampai " + data.batas_waktu_akses : "";
+        $("tombolMulai").disabled = !!data.sudah_berakhir;
+        isiNama();
+      } catch (e) {
+        tampilkanPesanLogin(e.message);
+        $("tombolMulai").disabled = true;
+        $("tombolMuatUlang").hidden = false;
+      } finally {
+        aturMuat(false);
+        tampilkanLayar("layarLogin");
+      }
+    }
+
+    function tampilkanPesanLogin(teks) {
+      $("pesanLogin").textContent = teks;
+      $("pesanLogin").hidden = false;
+    }
+
+    function isiNama() {
+      const kelas = $("pilihKelas").value;
+      const pilih = $("pilihNama");
+      pilih.innerHTML = "";
+      if (!kelas) {
+        pilih.add(new Option("Pilih kelas terlebih dahulu...", ""));
+        pilih.disabled = true;
+        return;
+      }
+      const nama = daftarSiswa.filter((s) => s.kelas === kelas).map((s) => s.nama)
+        .sort((a, b) => a.localeCompare(b, "id"));
+      pilih.add(new Option(nama.length ? "Pilih nama Anda..." : "Belum ada siswa di kelas ini", ""));
+      nama.forEach((n) => pilih.add(new Option(n, n)));
+      pilih.disabled = !nama.length;
+    }
+
+    async function mulaiKuis(akun) {
+      aturMuat(true, "Menyiapkan soal...");
+      $("pesanLogin").hidden = true;
+      try {
+        const data = await panggilApi("loginAndGetQuestions", akun);
+        sesi = {
+          akun,
+          siswa: data.siswa,
+          kkm: data.kkm,
+          percobaanKe: data.percobaan_ke,
+          maksPercobaan: data.maks_percobaan,
+          soal: data.soal,
+          jawaban: {},
+          indeks: 0,
+          waktuAkhir: Date.now() + Number(data.durasi_menit) * 60000
+        };
+        simpanSesi();
+        $("nisn").value = "";
+        tampilkanKuis();
+      } catch (e) {
+        tampilkanLayar("layarLogin");
+        tampilkanPesanLogin(e.message);
+      } finally {
+        aturMuat(false);
+      }
+    }
+
+    // ---------- Kuis ----------
+    function sisaDetik() { return Math.max(0, Math.ceil((sesi.waktuAkhir - Date.now()) / 1000)); }
+
+    function tampilkanKuis() {
+      $("namaHeader").textContent = sesi.siswa.nama;
+      $("kelasHeader").textContent = "Kelas " + sesi.siswa.kelas;
+      $("lencanaCoba").textContent = "Percobaan ke-" + sesi.percobaanKe + " dari " + sesi.maksPercobaan;
+      tampilkanLayar("layarKuis");
+      gambarSoal();
+      clearInterval(idPewaktu);
+      idPewaktu = setInterval(detak, 500);
+      detak();
+    }
+
+    function detak() {
+      if (!sesi) return;
+      const sisa = sisaDetik();
+      const menit = String(Math.floor(sisa / 60)).padStart(2, "0");
+      const detik = String(sisa % 60).padStart(2, "0");
+      $("pewaktu").textContent = menit + ":" + detik;
+      $("pewaktu").classList.toggle("bg-red-600", sisa <= 60);
+      $("pewaktu").classList.toggle("bg-white/15", sisa > 60);
+      if (sisa === 0) {
+        clearInterval(idPewaktu);
+        tutupModal();
+        kirimJawaban();
+      }
+    }
+
+    function gambarSoal() {
+      const soal = sesi.soal[sesi.indeks];
+      const total = sesi.soal.length;
+      $("labelSoal").textContent = "Soal " + (sesi.indeks + 1) + " dari " + total;
+      $("teksSoal").textContent = soal.pertanyaan;
+
+      const wadah = $("daftarOpsi");
+      wadah.innerHTML = "";
+      wadah.classList.toggle("ada-pilihan", !!sesi.jawaban[soal.id]);
+      HURUF.forEach((h) => {
+        const teks = soal.opsi[h];
+        if (teks === undefined || teks === null || teks === "") return;
+        const tombol = document.createElement("button");
+        tombol.type = "button";
+        const dipilih = sesi.jawaban[soal.id] === h;
+        tombol.className = "opsi muncul opsi-" + h + (dipilih ? " dipilih" : "");
+        tombol.setAttribute("aria-pressed", dipilih);
+        const tanda = document.createElement("span");
+        tanda.className = "shrink-0 text-xl";
+        tanda.textContent = SIMBOL[h] + " " + h;
+        const isi = document.createElement("span");
+        isi.className = "flex-1";
+        isi.textContent = teks;
+        tombol.append(tanda, isi);
+        if (dipilih) tombol.append("✔");
+        tombol.onclick = () => pilihJawaban(soal.id, h);
+        wadah.appendChild(tombol);
+      });
+
+      $("tombolSebelum").disabled = sesi.indeks === 0;
+      $("tombolLanjut").disabled = sesi.indeks === total - 1;
+
+      const grid = $("gridNomor");
+      grid.innerHTML = "";
+      sesi.soal.forEach((s, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "nomor" + (sesi.jawaban[s.id] ? " terjawab" : "") + (i === sesi.indeks ? " aktif" : "");
+        b.textContent = i + 1;
+        b.setAttribute("aria-label", "Soal " + (i + 1) + (sesi.jawaban[s.id] ? ", sudah dijawab" : ", belum dijawab"));
+        b.onclick = () => pindah(i);
+        grid.appendChild(b);
+      });
+
+      const terjawab = Object.keys(sesi.jawaban).length;
+      $("batangProgres").style.width = (terjawab / total * 100) + "%";
+    }
+
+    function pilihJawaban(id, huruf) {
+      if (!sesi || sisaDetik() === 0) return;
+      sesi.jawaban[id] = huruf;
+      simpanSesi();
+      gambarSoal();
+    }
+
+    function pindah(i) {
+      if (!sesi || i < 0 || i >= sesi.soal.length) return;
+      sesi.indeks = i;
+      simpanSesi();
+      gambarSoal();
+    }
+
+    function konfirmasiKirim() {
+      const kosong = sesi.soal.length - Object.keys(sesi.jawaban).length;
+      bukaModal({
+        judul: "Kirim jawaban?",
+        isi: kosong ? "Masih ada " + kosong + " soal yang belum dijawab." : "Semua soal sudah dijawab.",
+        teksYa: "Ya, Kirim",
+        teksBatal: "Periksa Lagi",
+        aksiYa: kirimJawaban
+      });
+    }
+
+    // ---------- Pengiriman & hasil ----------
+    async function kirimJawaban() {
+      if (!sesi || sedangMengirim) return;
+      sedangMengirim = true;
+      aturMuat(true, sisaDetik() === 0 ? "Waktu habis! Mengirim jawaban..." : "Mengirim jawaban...");
+      try {
+        const hasil = await panggilApi("submitAnswers", { ...sesi.akun, jawaban: sesi.jawaban });
+        akunTerakhir = sesi.akun;
+        clearInterval(idPewaktu);
+        hapusSesi();
+        sesi = null;
+        tampilkanHasil(hasil);
+      } catch (e) {
+        if (e.dariServer && /habis|salah/i.test(e.message)) {
+          clearInterval(idPewaktu);
+          hapusSesi();
+          sesi = null;
+          bukaModal({ judul: "Tidak dapat mengirim", isi: e.message, aksiYa: muatDataAwal });
+        } else {
+          bukaModal({
+            judul: "Gagal mengirim",
+            isi: e.message + " Jawaban Anda masih tersimpan.",
+            teksYa: "Kirim Ulang",
+            // Saat waktu sudah habis, satu-satunya pilihan adalah kirim ulang.
+            teksBatal: sisaDetik() > 0 ? "Kembali ke Soal" : null,
+            aksiYa: kirimJawaban
+          });
+        }
+      } finally {
+        sedangMengirim = false;
+        aturMuat(false);
+      }
+    }
+
+    function tampilkanHasil(h) {
+      const tuntas = Number(h.skor) >= Number(h.kkm);
+      const bisaUlang = !tuntas && Number(h.sisa_percobaan) > 0;
+      $("emojiHasil").textContent = tuntas ? "🏆" : "💪";
+      $("skorAkhir").textContent = h.skor;
+      $("lencanaStatus").textContent = tuntas ? "TUNTAS" : "REMEDIAL";
+      $("lencanaStatus").className = "inline-block rounded-full px-5 py-1 font-extrabold " + (tuntas ? "bg-green-500 text-green-950" : "bg-orange-400 text-orange-950");
+      $("rincianHasil").textContent = "KKM: " + h.kkm + " · Benar " + h.jumlah_benar + " dari " + h.jumlah_soal + " soal";
+      $("pesanHasil").textContent = tuntas
+        ? "Selamat! Nilai Anda sudah melampaui KKM dan dinyatakan TUNTAS."
+        : bisaUlang
+          ? "Nilai Anda masih di bawah KKM. Anda masih memiliki 1 KESEMPATAN TERAKHIR untuk memperbaiki nilai. Silakan pelajari kembali materinya dan coba lagi!"
+          : "Nilai Anda masih di bawah KKM, dan kesempatan mengerjakan (2x) telah habis. Silakan hubungi guru mata pelajaran Anda.";
+      $("tombolCoba").hidden = !bisaUlang;
+      tampilkanLayar("layarHasil");
+      if (tuntas) tebarKonfeti();
+    }
+
+    function tebarKonfeti() {
+      const warna = ["#f43f5e", "#3b82f6", "#facc15", "#22c55e", "#a855f7"];
+      for (let i = 0; i < 80; i++) {
+        const k = document.createElement("div");
+        k.className = "konfeti";
+        k.style.left = Math.random() * 100 + "vw";
+        k.style.background = warna[i % warna.length];
+        k.style.animationDuration = 2 + Math.random() * 2 + "s";
+        k.style.animationDelay = Math.random() + "s";
+        document.body.appendChild(k);
+        setTimeout(() => k.remove(), 5500);
+      }
+    }
+
+    // ---------- Event ----------
+    $("pilihKelas").addEventListener("change", isiNama);
+
+    $("tombolMata").addEventListener("click", () => {
+      const tersembunyi = $("nisn").type === "password";
+      $("nisn").type = tersembunyi ? "text" : "password";
+      $("tombolMata").textContent = tersembunyi ? "🙈" : "👁️";
+      $("tombolMata").setAttribute("aria-label", tersembunyi ? "Sembunyikan NISN" : "Tampilkan NISN");
+    });
+
+    $("formLogin").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const akun = { kelas: $("pilihKelas").value, nama_siswa: $("pilihNama").value, nisn: $("nisn").value.trim() };
+      if (!akun.kelas || !akun.nama_siswa || !akun.nisn) {
+        tampilkanPesanLogin("Lengkapi kelas, nama, dan NISN terlebih dahulu.");
+        return;
+      }
+      mulaiKuis(akun);
+    });
+
+    $("tombolMuatUlang").addEventListener("click", muatDataAwal);
+    $("tombolSebelum").addEventListener("click", () => pindah(sesi.indeks - 1));
+    $("tombolLanjut").addEventListener("click", () => pindah(sesi.indeks + 1));
+    $("tombolSelesai").addEventListener("click", konfirmasiKirim);
+    $("tombolCoba").addEventListener("click", () => { if (akunTerakhir) mulaiKuis(akunTerakhir); });
+    $("tombolKeluar").addEventListener("click", () => {
+      akunTerakhir = null;
+      $("formLogin").reset();
+      muatDataAwal();
+    });
+
+    // ---------- Mulai ----------
+    sesi = bacaSesi();
+    if (sesi) {
+      aturMuat(false);
+      tampilkanKuis();
+    } else {
+      muatDataAwal();
+    }
+  </script>
+</body>
+</html>
